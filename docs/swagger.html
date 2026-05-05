@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tanahara API v1 — Dokumentasi Swagger</title>
+    <meta name="description" content="Dokumentasi interaktif Swagger UI untuk Tanahara IoT API v1. Sistem monitoring tanaman cerdas berbasis ESP32.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f8faf8;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* ===== Custom Header Banner ===== */
+        .swagger-banner {
+            background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 40%, #43A047 100%);
+            padding: 36px 48px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .swagger-banner::before {
+            content: '';
+            position: absolute;
+            top: -60%; right: -20%;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .swagger-banner::after {
+            content: '';
+            position: absolute;
+            bottom: -40%; left: 10%;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .swagger-banner h1 {
+            margin: 0 0 8px 0;
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            position: relative;
+        }
+        .swagger-banner h1 span {
+            opacity: 0.65;
+            font-weight: 400;
+            font-size: 22px;
+            margin-left: 4px;
+        }
+        .swagger-banner p {
+            margin: 0;
+            font-size: 15px;
+            opacity: 0.9;
+            position: relative;
+        }
+        .swagger-banner .badges {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            position: relative;
+        }
+        .swagger-banner .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.18);
+            backdrop-filter: blur(8px);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* ===== Light Theme Overrides ===== */
+        .swagger-ui .topbar { display: none !important; }
+
+        .swagger-ui .wrapper {
+            max-width: 1200px;
+            padding: 0 24px;
+        }
+
+        /* Info Section */
+        .swagger-ui .info { margin: 24px 0 16px 0 !important; }
+        .swagger-ui .info .title { color: #1a2e1a !important; font-family: 'Inter', sans-serif !important; }
+        .swagger-ui .info hgroup.main a { display: none; } /* hide ugly spec link */
+        .swagger-ui .info .description p { color: #4a5568 !important; line-height: 1.6 !important; }
+        .swagger-ui .info a { color: #2E7D32 !important; }
+
+        /* Scheme Container */
+        .swagger-ui .scheme-container {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+            border-radius: 8px !important;
+            padding: 16px 20px !important;
+        }
+
+        /* Tag Groups */
+        .swagger-ui .opblock-tag {
+            color: #1a2e1a !important;
+            border-bottom: 1px solid #e8ece8 !important;
+            font-family: 'Inter', sans-serif !important;
+            padding: 12px 20px !important;
+        }
+        .swagger-ui .opblock-tag:hover { background: #f0f7f0 !important; }
+        .swagger-ui .opblock-tag small { color: #6b7c6b !important; font-size: 13px !important; }
+
+        /* Operation Blocks */
+        .swagger-ui .opblock {
+            border-radius: 8px !important;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
+            margin-bottom: 10px !important;
+            border-width: 1px !important;
+            border-left-width: 4px !important;
+        }
+        .swagger-ui .opblock .opblock-summary {
+            padding: 10px 16px !important;
+            border-bottom: none !important;
+        }
+        .swagger-ui .opblock .opblock-summary-description {
+            color: #5a6b5a !important;
+            font-size: 13px !important;
+        }
+        .swagger-ui .opblock .opblock-summary-path {
+            color: #1a2e1a !important;
+            font-weight: 600 !important;
+        }
+        .swagger-ui .opblock .opblock-summary-method {
+            border-radius: 4px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            min-width: 64px !important;
+            padding: 6px 10px !important;
+        }
+
+        /* GET = Green */
+        .swagger-ui .opblock.opblock-get {
+            background: #f6fdf6 !important;
+            border-color: #4CAF50 !important;
+        }
+        .swagger-ui .opblock.opblock-get .opblock-summary-method { background: #4CAF50 !important; }
+        .swagger-ui .opblock.opblock-get .opblock-summary { background: transparent !important; }
+
+        /* POST = Blue */
+        .swagger-ui .opblock.opblock-post {
+            background: #f5f9ff !important;
+            border-color: #1976D2 !important;
+        }
+        .swagger-ui .opblock.opblock-post .opblock-summary-method { background: #1976D2 !important; }
+        .swagger-ui .opblock.opblock-post .opblock-summary { background: transparent !important; }
+
+        /* PATCH = Amber */
+        .swagger-ui .opblock.opblock-patch {
+            background: #fffdf5 !important;
+            border-color: #F57C00 !important;
+        }
+        .swagger-ui .opblock.opblock-patch .opblock-summary-method { background: #F57C00 !important; }
+        .swagger-ui .opblock.opblock-patch .opblock-summary { background: transparent !important; }
+
+        /* DELETE = Red */
+        .swagger-ui .opblock.opblock-delete {
+            background: #fff5f5 !important;
+            border-color: #D32F2F !important;
+        }
+        .swagger-ui .opblock.opblock-delete .opblock-summary-method { background: #D32F2F !important; }
+        .swagger-ui .opblock.opblock-delete .opblock-summary { background: transparent !important; }
+
+        /* Expanded Operation Body */
+        .swagger-ui .opblock-body {
+            background: #ffffff !important;
+            padding: 20px !important;
+        }
+        .swagger-ui .opblock-description-wrapper p {
+            color: #4a5568 !important;
+            font-size: 14px !important;
+            line-height: 1.6 !important;
+        }
+
+        /* Tab Headers */
+        .swagger-ui .opblock .tab-header .tab-item.active h4 span::after {
+            background: #2E7D32 !important;
+        }
+
+        /* Tables */
+        .swagger-ui table thead tr td,
+        .swagger-ui table thead tr th {
+            color: #5a6b5a !important;
+            border-color: #e8ece8 !important;
+            font-size: 12px !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+        }
+        .swagger-ui table tbody tr td {
+            color: #2d3a2d !important;
+            border-color: #f0f4f0 !important;
+            padding: 10px 12px !important;
+        }
+
+        /* Parameters */
+        .swagger-ui .parameter__name { color: #1a2e1a !important; font-weight: 600 !important; }
+        .swagger-ui .parameter__name.required span { color: #D32F2F !important; }
+        .swagger-ui .parameter__type { color: #2E7D32 !important; }
+        .swagger-ui .parameter__in { color: #8a9a8a !important; }
+
+        /* Inputs */
+        .swagger-ui select,
+        .swagger-ui input[type=text],
+        .swagger-ui textarea {
+            background: #fff !important;
+            color: #1a2e1a !important;
+            border: 1px solid #d0d7d0 !important;
+            border-radius: 6px !important;
+            padding: 8px 12px !important;
+            font-size: 13px !important;
+        }
+        .swagger-ui select:focus,
+        .swagger-ui input[type=text]:focus,
+        .swagger-ui textarea:focus {
+            border-color: #4CAF50 !important;
+            outline: none !important;
+            box-shadow: 0 0 0 3px rgba(76,175,80,0.15) !important;
+        }
+
+        /* Buttons */
+        .swagger-ui .btn {
+            border-radius: 6px !important;
+            font-weight: 600 !important;
+            font-size: 13px !important;
+            transition: all 0.2s ease !important;
+        }
+        .swagger-ui .btn.execute {
+            background: #2E7D32 !important;
+            border-color: #2E7D32 !important;
+            color: #fff !important;
+        }
+        .swagger-ui .btn.execute:hover {
+            background: #1B5E20 !important;
+        }
+        .swagger-ui .btn.authorize {
+            background: #2E7D32 !important;
+            border-color: #2E7D32 !important;
+            color: #fff !important;
+        }
+        .swagger-ui .btn.authorize svg { fill: #fff !important; }
+        .swagger-ui .btn.cancel { color: #D32F2F !important; }
+        .swagger-ui .btn-done { color: #2E7D32 !important; }
+        .swagger-ui .try-out__btn { border-color: #2E7D32 !important; color: #2E7D32 !important; }
+        .swagger-ui .try-out__btn:hover { background: #f0f7f0 !important; }
+
+        /* Code / JSON Highlights */
+        .swagger-ui .highlight-code,
+        .swagger-ui .microlight {
+            background: #1e293b !important;
+            color: #a7f3d0 !important;
+            border-radius: 8px !important;
+            padding: 16px !important;
+            font-size: 13px !important;
+            line-height: 1.5 !important;
+        }
+
+        /* Responses */
+        .swagger-ui .response-col_status { color: #1a2e1a !important; font-weight: 700 !important; }
+        .swagger-ui .response-col_description__inner p { color: #5a6b5a !important; }
+        .swagger-ui .responses-inner h4,
+        .swagger-ui .responses-inner h5 { color: #1a2e1a !important; }
+        .swagger-ui .responses-header td.col_header { color: #5a6b5a !important; }
+
+        /* Models Section */
+        .swagger-ui section.models {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 8px !important;
+        }
+        .swagger-ui section.models h4 { color: #1a2e1a !important; }
+        .swagger-ui section.models h4 span { color: #1a2e1a !important; }
+        .swagger-ui section.models .model-container {
+            background: #fff !important;
+            border-color: #e8ece8 !important;
+            margin: 4px 12px !important;
+            border-radius: 6px !important;
+        }
+        .swagger-ui .model { color: #2d3a2d !important; }
+        .swagger-ui .model-title { color: #1a2e1a !important; }
+        .swagger-ui .prop-type { color: #2E7D32 !important; }
+        .swagger-ui .prop-format { color: #8a9a8a !important; }
+
+        /* Markdown */
+        .swagger-ui .markdown p,
+        .swagger-ui .markdown li,
+        .swagger-ui .renderedMarkdown p { color: #4a5568 !important; }
+
+        /* Modal Dialog (Authorize) */
+        .swagger-ui .dialog-ux .modal-ux {
+            background: #fff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15) !important;
+        }
+        .swagger-ui .dialog-ux .modal-ux-header {
+            border-bottom: 1px solid #e8ece8 !important;
+            padding: 20px 24px !important;
+        }
+        .swagger-ui .dialog-ux .modal-ux-header h3 { color: #1a2e1a !important; }
+        .swagger-ui .dialog-ux .modal-ux-content { padding: 20px 24px !important; }
+        .swagger-ui .dialog-ux .modal-ux-content p { color: #5a6b5a !important; }
+        .swagger-ui .dialog-ux .backdrop-ux { background: rgba(0,0,0,0.4) !important; }
+
+        /* Auth Wrapper */
+        .swagger-ui .auth-wrapper { border-color: #e8ece8 !important; }
+        .swagger-ui .auth-btn-wrapper .btn-done { margin-right: 8px !important; }
+
+        /* Loading */
+        .swagger-ui .loading-container .loading::after { color: #5a6b5a !important; }
+
+        /* Filter Input */
+        .swagger-ui .filter-container input[type=text] {
+            border-radius: 8px !important;
+            border: 1px solid #d0d7d0 !important;
+            padding: 10px 16px !important;
+        }
+
+        /* ===== Custom Footer ===== */
+        .swagger-footer {
+            text-align: center;
+            padding: 28px;
+            color: #8a9a8a;
+            font-size: 13px;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 40px;
+            background: #fff;
+        }
+        .swagger-footer a {
+            color: #2E7D32;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .swagger-footer a:hover { text-decoration: underline; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .swagger-banner { padding: 24px 20px; }
+            .swagger-banner h1 { font-size: 22px; }
+            .swagger-banner h1 span { font-size: 16px; }
+            .swagger-ui .wrapper { padding: 0 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="swagger-banner">
+        <h1>🌱 Tanahara API <span>v1</span></h1>
+        <p>Dokumentasi interaktif untuk sistem monitoring tanaman cerdas berbasis IoT (ESP32)</p>
+        <div class="badges">
+            <div class="badge">OpenAPI 3.0</div>
+            <div class="badge">Swagger UI</div>
+            <div class="badge">REST API</div>
+        </div>
+    </div>
+
+    <div id="swagger-ui"></div>
+
+    <div class="swagger-footer">
+        <p>&copy; 2026 Tanahara — Smart Plant Monitoring System &bull; <a href="../dashboard.php">Kembali ke Dashboard</a></p>
+    </div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = () => {
+            SwaggerUIBundle({
+                url: 'swagger.json',
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: 'StandaloneLayout',
+                docExpansion: 'list',
+                filter: true,
+                tagsSorter: 'alpha',
+                operationsSorter: 'alpha',
+                defaultModelsExpandDepth: 1,
+                defaultModelExpandDepth: 2,
+                persistAuthorization: true,
+            });
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Preserve Authorization header for PHP on Apache/Laragon
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+# Keep direct access for real files/folders
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route all API v1 paths to front controller
+RewriteRule ^ index.php [QSA,L]

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Panel - Automatic Tanahara Biomat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="../assets/css/vendor.css" rel="stylesheet">
+</head>
+<body>
+
+    <div class="d-flex" id="wrapper">
+        <div class="sidebar-bg" id="sidebar-wrapper">
+            <div class="sidebar-heading">
+                <div class="logo-icon">🛠️</div>
+                <div>
+                    <div class="brand-text">Vendor Panel</div>
+                    <div class="brand-sub">Tanahara Biomat System</div>
+                </div>
+            </div>
+            <div class="list-group list-group-flush mt-3">
+                <a href="#" class="sidebar-item active" onclick="switchMenu('kontrol', this)">
+                    <i class="bi bi-sliders"></i> Kontrol & Overview
+                </a>
+                <a href="#" class="sidebar-item" onclick="switchMenu('manajemen', this)">
+                    <i class="bi bi-people"></i> Manajemen Sistem
+                </a>
+                <a href="#" class="sidebar-item" onclick="switchMenu('kalibrasi', this)">
+                    <i class="bi bi-speedometer2"></i> Uji Efektivitas
+                </a>
+                <a href="#" class="sidebar-item" onclick="switchMenu('laporan', this)">
+                    <i class="bi bi-file-earmark-arrow-down"></i> Laporan & Export
+                </a>
+            </div>
+        </div>
+
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg tb-navbar px-4 py-3">
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-outline-success d-lg-none me-3" id="menu-toggle"><i class="bi bi-list"></i></button>
+                    <h5 class="m-0 page-title" id="top-title">Kontrol & Overview</h5>
+                </div>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <span class="status-badge"><span class="pulse"></span> Admin Mode</span>
+                    <div class="user-profile" id="vendor-identity">
+                        <i class="bi bi-person-badge"></i> vendor
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm" type="button" onclick="logoutVendor()">
+                        <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                    </button>
+                </div>
+            </nav>
+
+            <div class="container-fluid p-4">
+                <div id="vendor-alert" class="alert d-none" role="alert"></div>
+
+                <div id="kontrol-section" class="content-section">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <div class="vendor-card stat-card">
+                                <div class="small text-muted">Device Online</div>
+                                <h3 id="stat-online" class="m-0 font-mono">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="vendor-card stat-card">
+                                <div class="small text-muted">Device Offline</div>
+                                <h3 id="stat-offline" class="m-0 font-mono">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="vendor-card stat-card">
+                                <div class="small text-muted">Sensor Readings (24h)</div>
+                                <h3 id="stat-readings" class="m-0 font-mono">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="vendor-card stat-card">
+                                <div class="small text-muted">Kalibrasi 7 Hari</div>
+                                <h3 id="stat-calibration" class="m-0 font-mono">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="vendor-card">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="card-title-tb mb-0">Manual Override (Relay / Waterpump)</h6>
+                                    <button id="refresh-overview-btn" class="btn btn-outline-success btn-sm" type="button">
+                                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                                    </button>
+                                </div>
+                                <p class="text-muted small">Pilih perangkat target, lalu atur relay dan pompa secara manual dari panel vendor.</p>
+
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted">Perangkat Target</label>
+                                        <select id="control-device-select" class="form-select custom-input"></select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted">Mode Pompa</label>
+                                        <div class="p-2 border rounded bg-dark-subtle small" style="border-color: var(--green-light) !important;">
+                                            <div class="text-success fw-semibold">Threshold Otomatis</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">ON &lt;40%, OFF &ge;70%, Avg 3-cycle</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="custom-box p-3 d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="fw-semibold">Relay 1</div>
+                                                <div class="small text-muted" id="relay-status-text">Status: OFF</div>
+                                            </div>
+                                            <div class="form-check form-switch custom-switch m-0">
+                                                <input class="form-check-input" type="checkbox" id="relayToggle">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="custom-box p-3 d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="fw-semibold">Waterpump</div>
+                                                <div class="small" id="pump-status-text">Status: OFF</div>
+                                            </div>
+                                            <div class="form-check form-switch custom-switch m-0">
+                                                <input class="form-check-input" type="checkbox" id="pumpToggle">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <button id="apply-actuator-btn" class="btn btn-success" type="button">
+                                            <i class="bi bi-send-check me-1"></i> Terapkan Kontrol
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="vendor-card">
+                                <h6 class="card-title-tb">Status Hardware</h6>
+                                <div class="d-flex flex-column gap-2 mt-3">
+                                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom-tb">
+                                        <span class="text-muted">ESP32 Core</span>
+                                        <span id="hw-esp32" class="badge bg-success-tb">Online</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom-tb">
+                                        <span class="text-muted">Database MySQL</span>
+                                        <span id="hw-db" class="badge bg-success-tb">Connected</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom-tb">
+                                        <span class="text-muted">API Service</span>
+                                        <span id="hw-api" class="badge bg-success-tb">Active</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center p-2">
+                                        <span class="text-muted">Node Sensor</span>
+                                        <span id="hw-sensor" class="badge bg-success-tb">Reading Data</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="manajemen-section" class="content-section d-none">
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <div class="vendor-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+                                    <h6 class="card-title-tb mb-0">Manajemen User</h6>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button id="btn-user-baru" class="btn btn-success btn-sm" type="button">
+                                            <i class="bi bi-person-plus me-1"></i> User Baru
+                                        </button>
+                                        <button id="btn-user-refresh" class="btn btn-outline-success btn-sm" type="button">Refresh</button>
+                                    </div>
+                                </div>
+                                <div class="log-table-wrap">
+                                    <table class="table table-vendor align-middle mb-0" id="vendor-user-table">
+                                        <thead>
+                                            <tr>
+                                                <th>No</th>
+                                                <th>Username</th>
+                                                <th>Nama</th>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Status</th>
+                                                <th>Bergabung</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td colspan="8" class="text-center text-muted py-4">Memuat data user...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="vendor-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+                                    <h6 class="card-title-tb mb-0">Manajemen Perangkat</h6>
+                                    <button id="btn-device-baru" class="btn btn-success btn-sm" type="button">
+                                        <i class="bi bi-plus-circle me-1"></i> Perangkat Baru
+                                    </button>
+                                </div>
+                                <div class="row g-3 align-items-end mb-3">
+                                    <div class="col-md-5">
+                                        <label class="form-label small text-muted">Cari Perangkat</label>
+                                        <input id="device-search" class="form-control custom-input" type="text" placeholder="kode, nama perangkat, pemilik">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Filter Status</label>
+                                        <select id="device-status-filter" class="form-select custom-input">
+                                            <option value="">Semua</option>
+                                            <option value="online">Online</option>
+                                            <option value="offline">Offline</option>
+                                            <option value="maintenance">Maintenance</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 d-grid">
+                                        <button id="device-search-btn" class="btn btn-outline-success" type="button">Muat Perangkat</button>
+                                    </div>
+                                </div>
+
+                                <div class="log-table-wrap">
+                                    <table id="vendor-device-table" class="table table-vendor align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Kode</th>
+                                                <th>Nama Perangkat</th>
+                                                <th>Pemilik</th>
+                                                <th>Status</th>
+                                                <th>Firmware</th>
+                                                <th>Terakhir Online</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td colspan="7" class="text-center text-muted py-4">Memuat data perangkat...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="kalibrasi-section" class="content-section d-none">
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <div class="vendor-card">
+                                <h6 class="card-title-tb">Uji Efektivitas Sensor (Kontras Tinggi)</h6>
+                                <p class="text-muted small mb-4">Fitur kalkulator cepat untuk cek selisih nilai standar vs alat. Khusus kalibrasi pH dua titik gunakan panel di bawah.</p>
+
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Pilih Sensor</label>
+                                        <select class="form-select custom-input" id="uji-sensor">
+                                            <option value="DHT-22 (Suhu)">DHT-22 (Suhu)</option>
+                                            <option value="DHT-22 (Kelembaban)">DHT-22 (Kelembaban)</option>
+                                            <option value="YL-69 (Tanah)">YL-69 (Kelembaban Tanah)</option>
+                                            <option value="pH-4502C">Sensor pH-4502C</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Nilai Standar</label>
+                                        <input type="number" step="0.01" class="form-control custom-input" id="uji-standar" placeholder="Contoh: 6.50">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Nilai Terbaca</label>
+                                        <input type="number" step="0.01" class="form-control custom-input" id="uji-alat" placeholder="Contoh: 6.80">
+                                    </div>
+                                    <div class="col-md-3 d-grid">
+                                        <button id="quick-error-btn" class="btn btn-success" type="button">Hitung Cepat</button>
+                                    </div>
+                                </div>
+
+                                <div id="hasil-kalkulasi" class="mt-4 p-3 custom-box d-none">
+                                    <div class="row align-items-center text-center">
+                                        <div class="col-md-4 border-end-tb">
+                                            <div class="small text-muted mb-1">Rumus</div>
+                                            <div class="font-mono text-sm text-bright">((Standar - Alat) / Alat) x 100%</div>
+                                        </div>
+                                        <div class="col-md-4 border-end-tb">
+                                            <div class="small text-muted mb-1">Selisih</div>
+                                            <h4 class="m-0 font-mono" id="hasil-selisih">0.00</h4>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="small text-muted mb-1">Persentase Error</div>
+                                            <h3 class="m-0 font-mono" id="hasil-persen">0.00%</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="vendor-card">
+                                <h6 class="card-title-tb">Workflow Kalibrasi pH (Start -> Buffer 4 -> Buffer 7 -> Finish)</h6>
+                                <div class="row g-3 align-items-end mt-1">
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted">Perangkat</label>
+                                        <select id="cal-device-select" class="form-select custom-input"></select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted">Sensor pH Terpasang</label>
+                                        <select id="cal-sensor-select" class="form-select custom-input"></select>
+                                    </div>
+                                    <div class="col-md-4 d-grid">
+                                        <button id="cal-start-btn" class="btn btn-outline-success" type="button">Start Sesi</button>
+                                    </div>
+                                </div>
+
+                                <div class="custom-box p-3 mt-3">
+                                    <div class="small text-muted">Sesi Aktif</div>
+                                    <div id="cal-session-id" class="fw-semibold text-bright">Belum ada sesi</div>
+                                </div>
+
+                                <div class="row g-3 align-items-end mt-1">
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Nilai Buffer 4 Terbaca</label>
+                                        <input id="cal-buffer4-value" class="form-control custom-input" type="number" step="0.0001" placeholder="4.18">
+                                    </div>
+                                    <div class="col-md-3 d-grid">
+                                        <button id="cal-buffer4-btn" class="btn btn-outline-warning" type="button">Simpan Buffer 4.0</button>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small text-muted">Nilai Buffer 7 Terbaca</label>
+                                        <input id="cal-buffer7-value" class="form-control custom-input" type="number" step="0.0001" placeholder="6.80">
+                                    </div>
+                                    <div class="col-md-3 d-grid">
+                                        <button id="cal-buffer7-btn" class="btn btn-outline-info" type="button">Simpan Buffer 7.0</button>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 align-items-end mt-1">
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted">Catatan Finish</label>
+                                        <input id="cal-finish-note" class="form-control custom-input" type="text" maxlength="200" placeholder="Catatan hasil kalibrasi">
+                                    </div>
+                                    <div class="col-md-4 d-grid">
+                                        <button id="cal-finish-btn" class="btn btn-success" type="button">Finish Kalibrasi</button>
+                                    </div>
+                                </div>
+
+                                <div class="log-table-wrap mt-4">
+                                    <table class="table table-vendor align-middle mb-0" id="cal-history-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Waktu Uji</th>
+                                                <th>Perangkat</th>
+                                                <th>Metode</th>
+                                                <th>Rujukan</th>
+                                                <th>Terbaca</th>
+                                                <th>Error %</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cal-history-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="laporan-section" class="content-section d-none">
+                    <div class="vendor-card">
+                        <h6 class="card-title-tb">Laporan & Export</h6>
+                        <p class="text-muted small">Ambil ringkasan data sensor dan kalibrasi, lalu export CSV langsung dari dashboard vendor.</p>
+
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-3">
+                                <label class="form-label small text-muted">Filter Perangkat</label>
+                                <select id="report-device-select" class="form-select custom-input"></select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small text-muted">Dari</label>
+                                <input id="report-from" class="form-control custom-input" type="datetime-local">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small text-muted">Sampai</label>
+                                <input id="report-to" class="form-control custom-input" type="datetime-local">
+                            </div>
+                            <div class="col-md-3 d-grid">
+                                <button id="load-report-btn" class="btn btn-outline-success" type="button">Muat Laporan</button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mb-3 flex-wrap">
+                            <button id="export-sensor-pdf-btn" class="btn btn-danger btn-sm" type="button">
+                                <i class="bi bi-file-earmark-pdf me-1"></i> Export Sensor PDF
+                            </button>
+                            <button id="export-sensor-excel-btn" class="btn btn-success btn-sm" type="button">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Sensor Excel
+                            </button>
+                            <button id="export-cal-pdf-btn" class="btn btn-danger btn-sm" type="button">
+                                <i class="bi bi-file-earmark-pdf me-1"></i> Export Kalibrasi PDF
+                            </button>
+                            <button id="export-cal-excel-btn" class="btn btn-info btn-sm" type="button">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Kalibrasi Excel
+                            </button>
+                        </div>
+
+                        <h6 class="small text-muted mt-2">Ringkasan Sensor</h6>
+                        <div class="log-table-wrap mb-4">
+                            <table class="table table-vendor align-middle mb-0" id="report-sensor-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kode Sensor</th>
+                                        <th>Nama Sensor</th>
+                                        <th>Total Data</th>
+                                        <th>Rata-rata</th>
+                                        <th>Min</th>
+                                        <th>Max</th>
+                                        <th>Terakhir Data</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-sensor-body"></tbody>
+                            </table>
+                        </div>
+
+                        <h6 class="small text-muted">Ringkasan Kalibrasi pH</h6>
+                        <div class="log-table-wrap">
+                            <table class="table table-vendor align-middle mb-0" id="report-cal-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kode Perangkat</th>
+                                        <th>Total Uji</th>
+                                        <th>Total Lulus</th>
+                                        <th>Rata Error %</th>
+                                        <th>Terakhir Uji</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-calibration-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="vendorUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content modal-vendor">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="vendorUserModalTitle">User Baru</h5>
+                        <p class="mb-0 text-muted small">Tambah atau perbarui akun user.</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="vendor-user-form" class="row g-3">
+                        <input type="hidden" id="user-id-user">
+                        <div class="col-md-6">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control custom-input" id="user-username" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control custom-input" id="user-email" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nama Lengkap</label>
+                            <input type="text" class="form-control custom-input" id="user-nama" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Role</label>
+                            <select class="form-select custom-input" id="user-role" required>
+                                <option value="user">User</option>
+                                <option value="vendor">Vendor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password <span class="text-muted small">(kosongkan jika edit)</span></label>
+                            <input type="password" class="form-control custom-input" id="user-password">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status Akun</label>
+                            <select class="form-select custom-input" id="user-status">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                                <option value="ditangguhkan">Ditangguhkan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">No Telepon</label>
+                            <input type="text" class="form-control custom-input" id="user-telepon">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Foto Profil</label>
+                            <input type="file" class="form-control custom-input" id="user-foto" accept="image/jpeg,image/png,image/webp">
+                            <div class="form-text text-muted small mt-1">Kosongkan saat edit jika foto tidak diubah.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Alamat</label>
+                            <textarea class="form-control custom-input" id="user-alamat" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="btn-user-simpan">Simpan User</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="vendorDeviceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content modal-vendor">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="vendorDeviceModalTitle">Perangkat Baru</h5>
+                        <p class="mb-0 text-muted small">Registrasi perangkat akan otomatis membuat sensor default.</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="vendor-device-form" class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Kode Perangkat</label>
+                            <input type="text" class="form-control custom-input" id="device-kode" placeholder="DEV-ANDI-001" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nama Perangkat</label>
+                            <input type="text" class="form-control custom-input" id="device-nama" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">User Pemilik</label>
+                            <select class="form-select custom-input" id="device-owner-id" required>
+                                <option value="">Pilih user pemilik...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">ESP Chip ID</label>
+                            <input type="text" class="form-control custom-input" id="device-chip-id" placeholder="ESP32-A1B2C3">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Lokasi Perangkat</label>
+                            <input type="text" class="form-control custom-input" id="device-lokasi" placeholder="Sukolilo - Bed A">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Firmware Versi</label>
+                            <input type="text" class="form-control custom-input" id="device-firmware" placeholder="v1.0.0">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="btn-device-simpan">Simpan Perangkat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="vendorDeviceDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content modal-vendor">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="deviceDetailModalTitle">Detail Perangkat</h5>
+                        <p class="mb-0 text-muted small" id="deviceDetailModalSubtitle">Informasi lengkap perangkat IoT</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="deviceDetailLoading" class="text-center py-4">
+                        <div class="spinner-border text-success" role="status"></div>
+                        <p class="text-muted mt-2 small">Memuat detail perangkat...</p>
+                    </div>
+                    <div id="deviceDetailContent" class="d-none">
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="vendor-card p-3 mb-3">
+                                    <h6 class="card-title-tb mb-3"><i class="bi bi-cpu me-2"></i>Informasi Perangkat</h6>
+                                    <div class="row g-2 small">
+                                        <div class="col-6 text-muted">Kode Perangkat</div>
+                                        <div class="col-6 fw-semibold font-mono" id="detail-kode">-</div>
+                                        <div class="col-6 text-muted">Nama Perangkat</div>
+                                        <div class="col-6 fw-semibold" id="detail-nama">-</div>
+                                        <div class="col-6 text-muted">Pemilik</div>
+                                        <div class="col-6 fw-semibold" id="detail-pemilik">-</div>
+                                        <div class="col-6 text-muted">Lokasi</div>
+                                        <div class="col-6 fw-semibold" id="detail-lokasi">-</div>
+                                        <div class="col-6 text-muted">Status</div>
+                                        <div class="col-6" id="detail-status">-</div>
+                                        <div class="col-6 text-muted">Firmware</div>
+                                        <div class="col-6 fw-semibold font-mono" id="detail-firmware">-</div>
+                                        <div class="col-6 text-muted">Terakhir Online</div>
+                                        <div class="col-6 fw-semibold" id="detail-terakhir-online">-</div>
+                                    </div>
+                                </div>
+
+                                <div class="vendor-card p-3">
+                                    <h6 class="card-title-tb mb-3"><i class="bi bi-sliders2-vertical me-2"></i>Status Aktuator</h6>
+                                    <div class="row g-2 small">
+                                        <div class="col-6 text-muted">Relay 1</div>
+                                        <div class="col-6 fw-semibold" id="detail-relay-1">-</div>
+                                        <div class="col-6 text-muted">Water Pump</div>
+                                        <div class="col-6 fw-semibold" id="detail-pump-state">-</div>
+                                        <div class="col-6 text-muted">Baterai 9V</div>
+                                        <div class="col-6 fw-semibold" id="detail-baterai">-</div>
+                                        <div class="col-6 text-muted">Kualitas WiFi</div>
+                                        <div class="col-6 fw-semibold" id="detail-wifi">-</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6">
+                                <div class="vendor-card p-3 mb-3">
+                                    <h6 class="card-title-tb mb-3"><i class="bi bi-thermometer-half me-2"></i>Sensor Terpasang</h6>
+                                    <div id="detail-sensors-loading" class="text-center py-3">
+                                        <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+                                        <p class="text-muted mt-1 small">Memuat sensor...</p>
+                                    </div>
+                                    <div id="detail-sensors-list"></div>
+                                </div>
+
+                                <div class="vendor-card p-3">
+                                    <h6 class="card-title-tb mb-3"><i class="bi bi-graph-up me-2"></i>Bacaan Sensor Terakhir</h6>
+                                    <div id="detail-readings-loading" class="text-center py-3">
+                                        <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+                                        <p class="text-muted mt-1 small">Memuat bacaan...</p>
+                                    </div>
+                                    <div id="detail-readings-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="../assets/js/vendor.js"></script>
+</body>
+</html>

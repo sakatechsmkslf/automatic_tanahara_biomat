@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Automatic Tanahara Biomat</title>
+    <!-- Bootstrap 5 CSS (loaded first so custom styles override) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link href="assets/css/dashboard.css" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg tb-navbar">
+      <div class="container-fluid" style="max-width:1200px">
+        <!-- Brand -->
+        <a class="navbar-brand d-flex align-items-center gap-2 p-0" href="automatic_tanahara_biomat_dashboard.html">
+          <div class="logo-icon">🌱</div>
+          <div class="d-none d-sm-block">
+            <div class="logo-text">Automatic Tanahara Biomat</div>
+            <div class="logo-sub">IoT Monitoring System · ESP-32</div>
+          </div>
+        </a>
+
+        <!-- Hamburger Toggle -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Collapsible Menu -->
+        <div class="collapse navbar-collapse" id="mainNavbar">
+          <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+            <li class="nav-item">
+              <span class="nav-link" style="cursor:default">
+                <span class="web-tag"><span class="dot-web"></span>Web Dashboard</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-link" style="cursor:default">
+                <span class="status-badge"><span class="pulse"></span> <span id="online-status">Sistem Aktif</span></span>
+              </span>
+            </li>
+            <li class="d-none d-lg-block nav-divider"></li>
+            <li class="d-block d-lg-none nav-divider"></li>
+            <li class="nav-item">
+              <a class="nav-link" href="profile.html">
+                <i class="bi bi-person-circle me-1"></i> <span id="display-user">user</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#" onclick="logout(); return false;" style="color:#f4a49a !important">
+                <i class="bi bi-box-arrow-right me-1"></i> Keluar
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('sensor')" id="tab-btn-sensor">📊 Dashboard Sensor</button>
+      <button class="tab-btn" onclick="switchTab('pertumbuhan')" id="tab-btn-pertumbuhan">🌿 Pertumbuhan Tanaman</button>
+    </div>
+
+    <!-- Tab: Dashboard Sensor -->
+    <div id="tab-sensor" class="tab-pane active">
+    <div class="main">
+      <!-- Left column -->
+      <div>
+        <!-- System ON/OFF -->
+        <div class="card" style="margin-bottom: 20px">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+            "
+          >
+            <div>
+              <div
+                style="font-size: 14px; font-weight: 600; margin-bottom: 3px"
+              >
+                Kontrol Sistem
+              </div>
+              <div style="font-size: 11px; color: var(--text-muted)">
+                Aktifkan pemantauan sensor otomatis
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span
+                id="sys-label"
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: var(--green-light);
+                "
+                >ON</span
+              >
+              <div class="switch on" id="sys-switch" onclick="toggleSystem()">
+                <div class="switch-thumb"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert -->
+        <div class="alert-panel" id="main-alert">
+          <span class="alert-icon"></span>
+          <div class="alert-text">
+            <strong id="alert-title">Penyiraman Otomatis Aktif</strong>
+            <span id="alert-desc"
+              >Tanah terdeteksi kering (kelembaban &lt; 40%). Sistem sedang
+              melakukan penyiraman untuk kompos biomat.</span
+            >
+          </div>
+        </div>
+
+        <!-- pH Alert -->
+        <div class="ph-alert-panel hidden" id="ph-alert">
+          <span class="alert-icon">⚗️</span>
+          <div class="alert-text">
+            <strong id="ph-alert-title">pH Air Normal</strong>
+            <span id="ph-alert-desc">Nilai pH tanah dalam rentang optimal untuk pertumbuhan tanaman.</span>
+          </div>
+        </div>
+
+        <!-- Sensor cards -->
+        <div class="sensor-grid">
+          <div class="sensor-card moisture">
+            <div class="sensor-label">Kelembaban Tanah · YL-69</div>
+            <div class="sensor-value moisture">
+              <span id="moisture-val">34</span
+              ><span class="sensor-unit">%</span>
+            </div>
+            <div
+              class="sensor-status"
+              id="moist-status"
+              style="color: var(--sky-light)"
+            >
+              <span>●</span><span>Tanah Kering — Perlu Penyiraman</span>
+            </div>
+            <div class="bar-bg">
+              <div
+                class="bar-fill bar-moisture"
+                id="moist-bar"
+                style="width: 34%"
+              ></div>
+            </div>
+          </div>
+          <div class="sensor-card temp">
+            <div class="sensor-label">Suhu · DHT-22</div>
+            <div class="sensor-value temp">
+              <span id="temp-val">31</span><span class="sensor-unit">°C</span>
+            </div>
+            <div class="sensor-status" style="color: var(--amber-light)">
+              <span>●</span><span>Suhu Normal Fermentasi</span>
+            </div>
+            <div class="bar-bg">
+              <div
+                class="bar-fill bar-temp"
+                id="temp-bar"
+                style="width: 62%"
+              ></div>
+            </div>
+          </div>
+          <div class="sensor-card ph">
+            <div class="sensor-label">pH Air · pH-4502C</div>
+            <div class="sensor-value ph">
+              <span id="ph-val">6.8</span><span class="sensor-unit">pH</span>
+            </div>
+            <div class="sensor-status" id="ph-status" style="color: var(--purple-light)">
+              <span>●</span><span>pH Netral — Optimal</span>
+            </div>
+            <div class="bar-bg">
+              <div
+                class="bar-fill bar-ph"
+                id="ph-bar"
+                style="width: 48.6%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row" style="grid-template-columns: 1fr 1fr 1fr 1fr">
+          <div class="stat-card">
+            <div class="stat-val" id="irr-count">7</div>
+            <div class="stat-label">Penyiraman Hari Ini</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="uptime">
+              96<span style="font-size: 13px">%</span>
+            </div>
+            <div class="stat-label">Uptime Sistem</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color: var(--amber-light)" id="stat-hum">
+              --<span style="font-size: 13px">%</span>
+            </div>
+            <div class="stat-label">Kelembabaan Udara</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color: var(--purple-light)" id="stat-ph">6.8</div>
+            <div class="stat-label">pH Air</div>
+          </div>
+        </div>
+
+        <!-- Chart Kelembaban -->
+        <div class="card" style="margin-bottom: 20px">
+          <div class="card-title">Riwayat Kelembaban (24 Jam)</div>
+          <div class="chart-wrap">
+            <canvas id="chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart pH -->
+        <div class="card" style="margin-bottom: 20px">
+          <div class="card-title">Riwayat pH Air (24 Jam)</div>
+          <div class="chart-wrap">
+            <canvas id="phChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Proses Alur Sistem -->
+        <!-- <div class="flow-card">
+          <div class="card-title">Alur Proses Sistem</div>
+          <div id="flowchart"></div>
+        </div> -->
+
+        <!-- Status Proses -->
+        <!-- <div class="card">
+          <div class="card-title">Status Proses</div>
+          <div class="state-panel" id="state-panel"></div>
+        </div> -->
+
+        <!-- Tombol Irigasi Manual -->
+        <!-- <div class="card">
+          <button class="irr-btn" id="irr-btn" onclick="toggleIrrigation()">
+            💧 <span id="irr-label">Hentikan Penyiraman Otomatis</span>
+          </button>
+        </div> -->
+
+        <!-- Blynk / Android info -->
+        <div class="card">
+          <div class="card-title">Data Android / Web</div>
+          <div
+            style="
+              font-size: 12px;
+              color: var(--text-muted);
+              line-height: 1.8;
+              margin-bottom: 14px;
+            "
+          >
+            Data dikirim via ESP-32 → Internet → Blynk/Web
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-radius: 8px;
+                border: 1px solid var(--border);
+              "
+            >
+              <span style="font-size: 12px; color: var(--text-muted)"
+                >Kelembaban Tanah</span
+              >
+              <span
+                style="
+                  font-family: var(--mono);
+                  font-size: 13px;
+                  font-weight: 600;
+                  color: var(--sky-light);
+                "
+                id="disp-moist"
+                >34%</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-radius: 8px;
+                border: 1px solid var(--border);
+              "
+            >
+              <span style="font-size: 12px; color: var(--text-muted)"
+                >Suhu Kompos</span
+              >
+              <span
+                style="
+                  font-family: var(--mono);
+                  font-size: 13px;
+                  font-weight: 600;
+                  color: var(--amber-light);
+                "
+                id="disp-temp"
+                >31°C</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-radius: 8px;
+                border: 1px solid var(--border);
+              "
+            >
+              <span style="font-size: 12px; color: var(--text-muted)"
+                >Status Penyiram</span
+              >
+              <span
+                style="
+                  font-family: var(--mono);
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: var(--amber);
+                "
+                id="disp-irr"
+                >AKTIF</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-radius: 8px;
+                border: 1px solid var(--border);
+              "
+            >
+              <span style="font-size: 12px; color: var(--text-muted)"
+                >pH Air</span
+              >
+              <span
+                style="
+                  font-family: var(--mono);
+                  font-size: 13px;
+                  font-weight: 600;
+                  color: var(--purple-light);
+                "
+                id="disp-ph"
+                >6.8</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 12px;
+                background: var(--surface2);
+                border-radius: 8px;
+                border: 1px solid var(--border);
+              "
+            >
+              <span style="font-size: 12px; color: var(--text-muted)"
+                >Koneksi Blynk</span
+              >
+              <span
+                style="
+                  font-size: 11px;
+                  font-weight: 600;
+                  color: var(--green-light);
+                "
+                >● ONLINE</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Mikrokontroler info -->
+        <div class="card">
+          <div class="card-title">Perangkat</div>
+          <div style="font-size: 12px; color: var(--text-muted); line-height: 2">
+            <div style="display: flex; justify-content: space-between">
+              <span>Kode Perangkat</span>
+              <span id="dev-kode" style="color: var(--text); font-weight: 500">-</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Mikrokontroler</span>
+              <span style="color: var(--text); font-weight: 500">ESP-32 Type C</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Sensor Tanah</span>
+              <span style="color: var(--text); font-weight: 500">YL-69</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Sensor Suhu</span>
+              <span style="color: var(--text); font-weight: 500">DHT-22</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Sensor pH</span>
+              <span style="color: var(--text); font-weight: 500">pH-4502C + Probe BNC</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Firmware</span>
+              <span id="dev-firmware" style="color: var(--text); font-weight: 500">-</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Status</span>
+              <span id="dev-status" style="color: var(--green-light); font-weight: 500">-</span>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span>Terakhir Online</span>
+              <span id="dev-online" style="color: var(--text); font-weight: 500; font-size: 10px">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div><!-- end tab-sensor -->
+
+    <!-- Tab: Pertumbuhan Tanaman -->
+    <div id="tab-pertumbuhan" class="tab-pane">
+      <div class="pertumbuhan-layout" style="max-width:1200px;margin:0 auto;padding:24px 28px">
+
+        <!-- Summary cards -->
+        <div class="growth-grid">
+          <div class="growth-card">
+            <div class="growth-label">🌱 Tinggi Tanaman</div>
+            <div class="growth-val" id="gw-tinggi">14<span class="growth-unit"> cm</span></div>
+            <div class="growth-sub">Pengukuran terakhir: hari ke-21</div>
+          </div>
+          <div class="growth-card">
+            <div class="growth-label">🍃 Jumlah Daun</div>
+            <div class="growth-val" id="gw-daun">8<span class="growth-unit"> helai</span></div>
+            <div class="growth-sub">Bertambah 2 dari minggu lalu</div>
+          </div>
+          <div class="growth-card">
+            <div class="growth-label">🎨 Warna Daun</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+              <span id="gw-warna-dot" style="width:22px;height:22px;border-radius:50%;background:#3a8c2f;border:1px solid rgba(255,255,255,.15);display:inline-block"></span>
+              <span id="gw-warna-label" style="font-size:14px;font-weight:600;color:var(--green-light)">Hijau Segar</span>
+            </div>
+            <div class="growth-sub">Indikasi nutrisi cukup</div>
+          </div>
+          <div class="growth-card">
+            <div class="growth-label">📅 Fase Tumbuh</div>
+            <div id="gw-fase"><span class="fase-badge fase-vegetatif">● Vegetatif Awal</span></div>
+            <div class="growth-sub">Hari ke-21 dari tanam</div>
+          </div>
+        </div>
+
+        <!-- Input log form -->
+        <div class="log-form">
+          <div class="card-title" style="margin-bottom:14px">Catat Data Pertumbuhan</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tanggal Pengamatan</label>
+              <input type="date" id="in-tanggal">
+            </div>
+            <div class="form-group">
+              <label>Hari ke-</label>
+              <input type="number" id="in-hari" placeholder="cth: 21" min="1">
+            </div>
+            <div class="form-group">
+              <label>Tinggi Tanaman (cm)</label>
+              <input type="number" id="in-tinggi" placeholder="cth: 14.5" step="0.1" min="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Jumlah Daun (helai)</label>
+              <input type="number" id="in-daun" placeholder="cth: 8" min="0">
+            </div>
+            <div class="form-group">
+              <label>Warna Daun</label>
+              <select id="in-warna">
+                <option value="hijau-segar">Hijau Segar</option>
+                <option value="hijau-tua">Hijau Tua</option>
+                <option value="hijau-muda">Hijau Muda</option>
+                <option value="kuning">Kuning</option>
+                <option value="kecoklatan">Kecoklatan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Fase Pertumbuhan</label>
+              <select id="in-fase">
+                <option value="vegetatif-awal">Vegetatif Awal</option>
+                <option value="vegetatif-aktif">Vegetatif Aktif</option>
+                <option value="generatif">Generatif</option>
+                <option value="dorman">Dorman</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Catatan Tambahan</label>
+            <input type="text" id="in-catatan" placeholder="kondisi daun, batang, akar, dll...">
+          </div>
+          <button class="btn-log" onclick="tambahLog()">+ Simpan Data Pertumbuhan</button>
+        </div>
+
+        <!-- Growth trend chart -->
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-title">Tren Tinggi Tanaman</div>
+          <div class="growth-chart-wrap">
+            <canvas id="growthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Log table -->
+        <div class="log-table-wrap">
+          <table class="log-table" id="tabel-log-pertumbuhan">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Hari ke-</th>
+                <th>Tanggal</th>
+                <th>Tinggi (cm)</th>
+                <th>Daun</th>
+                <th>Warna</th>
+                <th>Fase</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div><!-- end tab-pertumbuhan -->
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script src="assets/js/dashboard.js"></script>
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

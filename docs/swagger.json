@@ -1,0 +1,2978 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Tanahara API",
+        "version": "1.0.0",
+        "description": "API sistem monitoring tanaman cerdas berbasis IoT (ESP32). Mendukung autentikasi vendor (session/cookie) dan perangkat (Bearer token)."
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "Lokal"
+        }
+    ],
+    "tags": [
+        {
+            "name": "General",
+            "description": "Health check & info API"
+        },
+        {
+            "name": "Auth Vendor",
+            "description": "Login/logout vendor via session"
+        },
+        {
+            "name": "Auth Perangkat",
+            "description": "Registrasi & autentikasi perangkat IoT"
+        },
+        {
+            "name": "Vendor Dashboard",
+            "description": "Overview & manajemen sistem vendor"
+        },
+        {
+            "name": "Manajemen User",
+            "description": "CRUD user oleh vendor"
+        },
+        {
+            "name": "Manajemen Perangkat",
+            "description": "Kelola perangkat IoT"
+        },
+        {
+            "name": "Sensor",
+            "description": "Data sensor & pembacaan"
+        },
+        {
+            "name": "Aktuator",
+            "description": "Kontrol relay & pompa"
+        },
+        {
+            "name": "Pertumbuhan",
+            "description": "Log data pertumbuhan tanaman"
+        },
+        {
+            "name": "Kalibrasi pH",
+            "description": "Proses kalibrasi sensor pH dua titik"
+        },
+        {
+            "name": "Dashboard",
+            "description": "Ringkasan dashboard user/vendor"
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "BearerToken": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Token perangkat IoT"
+            },
+            "SessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "PHPSESSID",
+                "description": "Session login vendor/user"
+            }
+        },
+        "schemas": {
+            "SuccessResponse": {
+                "type": "object",
+                "properties": {
+                    "berhasil": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "pesan": {
+                        "type": "string"
+                    },
+                    "data": {
+                        "type": "object"
+                    }
+                }
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "berhasil": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "pesan": {
+                        "type": "string"
+                    },
+                    "error_kode": {
+                        "type": "string"
+                    }
+                }
+            },
+            "PaginationMeta": {
+                "type": "object",
+                "properties": {
+                    "page": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "total_page": {
+                        "type": "integer"
+                    }
+                }
+            }
+        }
+    },
+    "paths": {
+        "/": {
+            "get": {
+                "tags": [
+                    "General"
+                ],
+                "summary": "Info API",
+                "description": "Menampilkan informasi dasar API v1 beserta daftar semua endpoint yang tersedia.",
+                "responses": {
+                    "200": {
+                        "description": "Info API",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "General"
+                ],
+                "summary": "Health Check",
+                "description": "Mengecek apakah layanan API berjalan normal. Berguna untuk monitoring uptime.",
+                "responses": {
+                    "200": {
+                        "description": "API sehat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/db/ping": {
+            "get": {
+                "tags": [
+                    "General"
+                ],
+                "summary": "Database Ping",
+                "description": "Memverifikasi koneksi database MySQL aktif dan responsif.",
+                "responses": [
+                    {
+                        "description": "DB aktif",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/login": {
+            "post": {
+                "tags": [
+                    "Auth Vendor"
+                ],
+                "summary": "Login Vendor",
+                "description": "Autentikasi vendor dengan username & password. Mengembalikan session cookie dan CSRF token untuk request selanjutnya.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "secret123"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Login berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/logout": {
+            "post": {
+                "tags": [
+                    "Auth Vendor"
+                ],
+                "summary": "Logout Vendor",
+                "description": "Menghancurkan session vendor aktif dan menghapus cookie.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "X-CSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Logout berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/me": {
+            "get": {
+                "tags": [
+                    "Auth Vendor"
+                ],
+                "summary": "Info Vendor Aktif",
+                "description": "Mengambil data profil vendor yang sedang login beserta CSRF token baru.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Session aktif",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/dashboard/overview": {
+            "get": {
+                "tags": [
+                    "Vendor Dashboard"
+                ],
+                "summary": "Overview Dashboard Vendor",
+                "description": "Ringkasan statistik: total perangkat (online/offline/maintenance), total user, jumlah pembacaan sensor 24 jam terakhir, dan kalibrasi 7 hari terakhir.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Ringkasan dashboard",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/system/users": {
+            "get": {
+                "tags": [
+                    "Manajemen User"
+                ],
+                "summary": "Daftar User",
+                "description": "Mengambil daftar semua user dengan pagination dan pencarian. Vendor dapat melihat semua user dalam sistem.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Cari username/nama/email"
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Data user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Manajemen User"
+                ],
+                "summary": "Tambah User Baru",
+                "description": "Membuat akun user baru. Mendukung upload foto profil via multipart/form-data.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "minLength": 6
+                                    },
+                                    "nama_lengkap": {
+                                        "type": "string"
+                                    },
+                                    "no_telepon": {
+                                        "type": "string"
+                                    },
+                                    "alamat": {
+                                        "type": "string"
+                                    },
+                                    "nama_role": {
+                                        "type": "string",
+                                        "enum": [
+                                            "user",
+                                            "vendor"
+                                        ],
+                                        "default": "user"
+                                    },
+                                    "status_akun": {
+                                        "type": "string",
+                                        "enum": [
+                                            "aktif",
+                                            "nonaktif",
+                                            "ditangguhkan"
+                                        ],
+                                        "default": "aktif"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "User dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/system/users/{id_user}": {
+            "patch": {
+                "tags": [
+                    "Manajemen User"
+                ],
+                "summary": "Update User",
+                "description": "Memperbarui data user. Hanya field yang dikirim yang akan diubah (partial update).",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id_user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "nama_lengkap": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "status_akun": {
+                                        "type": "string",
+                                        "enum": [
+                                            "aktif",
+                                            "nonaktif",
+                                            "ditangguhkan"
+                                        ]
+                                    },
+                                    "nama_role": {
+                                        "type": "string",
+                                        "enum": [
+                                            "user",
+                                            "vendor"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "User diperbarui",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Manajemen User"
+                ],
+                "summary": "Hapus User",
+                "description": "Menghapus user secara permanen. Vendor tidak bisa menghapus akun sendiri atau vendor utama (id=1).",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id_user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "X-CSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "User dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/system/devices": {
+            "get": {
+                "tags": [
+                    "Manajemen Perangkat"
+                ],
+                "summary": "Daftar Perangkat",
+                "description": "Mengambil semua perangkat IoT terdaftar dengan pagination, pencarian, dan filter status.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "online",
+                                "offline",
+                                "maintenance"
+                            ]
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Data perangkat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/system/devices/{kode_perangkat}/status": {
+            "patch": {
+                "tags": [
+                    "Manajemen Perangkat"
+                ],
+                "summary": "Update Status Perangkat",
+                "description": "Mengubah status perangkat (online/offline/maintenance) secara manual oleh vendor.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "DEV-TANA-001"
+                    },
+                    {
+                        "name": "X-CSRF-TOKEN",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status_perangkat": {
+                                        "type": "string",
+                                        "enum": [
+                                            "online",
+                                            "offline",
+                                            "maintenance"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Status diperbarui",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/vendor/reports/summary": {
+            "get": {
+                "tags": [
+                    "Vendor Dashboard"
+                ],
+                "summary": "Laporan Ringkasan",
+                "description": "Ringkasan statistik sensor (rata-rata, min, max) dan kalibrasi per perangkat. Bisa difilter berdasarkan kode perangkat dan rentang waktu.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "dari",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "description": "Format: Y-m-d H:i:s"
+                    },
+                    {
+                        "name": "sampai",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Laporan ringkasan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/register": {
+            "post": {
+                "tags": [
+                    "Auth Perangkat"
+                ],
+                "summary": "Registrasi Perangkat Baru",
+                "description": "Mendaftarkan perangkat IoT baru. Otomatis membuat API token dan memasang sensor default (YL69, DHT22, DHT22_HUM, PH4502C). Token hanya ditampilkan sekali.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string",
+                                        "example": "DEV-TANA-001",
+                                        "description": "Format: ENV-OWNER-SEQ"
+                                    },
+                                    "nama_perangkat": {
+                                        "type": "string"
+                                    },
+                                    "id_user_pemilik": {
+                                        "type": "integer"
+                                    },
+                                    "lokasi_perangkat": {
+                                        "type": "string"
+                                    },
+                                    "esp_chip_id": {
+                                        "type": "string"
+                                    },
+                                    "firmware_versi": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Perangkat terdaftar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/auth": {
+            "post": {
+                "tags": [
+                    "Auth Perangkat"
+                ],
+                "summary": "Autentikasi Perangkat",
+                "description": "Verifikasi token perangkat IoT. Digunakan ESP32 saat boot untuk memvalidasi kredensial sebelum mengirim data.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Auth berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/telemetry": {
+            "post": {
+                "tags": [
+                    "Auth Perangkat"
+                ],
+                "summary": "Kirim Telemetry",
+                "description": "Mengirim data telemetry perangkat: status, firmware, baterai, tegangan, dan kualitas WiFi. Otomatis mengupdate terakhir_online.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status_perangkat": {
+                                        "type": "string",
+                                        "enum": [
+                                            "online",
+                                            "offline",
+                                            "maintenance"
+                                        ],
+                                        "default": "online"
+                                    },
+                                    "firmware_versi": {
+                                        "type": "string"
+                                    },
+                                    "baterai_9v_persen": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 100
+                                    },
+                                    "tegangan_baterai": {
+                                        "type": "number"
+                                    },
+                                    "kualitas_wifi_dbm": {
+                                        "type": "integer",
+                                        "minimum": -120,
+                                        "maximum": 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Telemetry tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/protected": {
+            "get": {
+                "tags": [
+                    "Auth Perangkat"
+                ],
+                "summary": "Test Endpoint Terlindungi",
+                "description": "Endpoint untuk menguji validitas token perangkat. Mengembalikan data perangkat yang terautentikasi.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Akses berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/{kode_perangkat}/status": {
+            "get": {
+                "tags": [
+                    "Manajemen Perangkat"
+                ],
+                "summary": "Status Detail Perangkat",
+                "description": "Mengambil status lengkap perangkat: info hardware, telemetry (baterai, WiFi), dan status aktuator (relay, pompa). Bisa diakses via token perangkat atau session.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    },
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Status perangkat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/{kode_perangkat}/sensors": {
+            "get": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Daftar Sensor Terpasang",
+                "description": "Mengambil semua sensor yang terpasang pada perangkat, termasuk kalibrasi offset/skala dan status aktif.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    },
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Sensor terpasang",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/{kode_perangkat}/sensors/attach": {
+            "post": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Pasang Sensor Baru",
+                "description": "Memasang jenis sensor baru ke perangkat. Satu jenis sensor hanya bisa dipasang sekali per perangkat.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kode_sensor": {
+                                        "type": "string",
+                                        "example": "YL69"
+                                    },
+                                    "label_sensor": {
+                                        "type": "string"
+                                    },
+                                    "pin_mcu": {
+                                        "type": "string",
+                                        "example": "GPIO34"
+                                    },
+                                    "aktif": {
+                                        "type": "integer",
+                                        "enum": [
+                                            0,
+                                            1
+                                        ],
+                                        "default": 1
+                                    },
+                                    "kalibrasi_offset": {
+                                        "type": "number",
+                                        "default": 0
+                                    },
+                                    "kalibrasi_skala": {
+                                        "type": "number",
+                                        "default": 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Sensor dipasang",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/devices/{kode_perangkat}/sensors/{id_sensor_terpasang}": {
+            "patch": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Update Sensor Terpasang",
+                "description": "Memperbarui konfigurasi sensor: label, pin MCU, kalibrasi offset/skala, atau status aktif.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id_sensor_terpasang",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "label_sensor": {
+                                        "type": "string"
+                                    },
+                                    "pin_mcu": {
+                                        "type": "string"
+                                    },
+                                    "aktif": {
+                                        "type": "integer",
+                                        "enum": [
+                                            0,
+                                            1
+                                        ]
+                                    },
+                                    "kalibrasi_offset": {
+                                        "type": "number"
+                                    },
+                                    "kalibrasi_skala": {
+                                        "type": "number"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Sensor diperbarui",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/actuators/relay/state": {
+            "post": {
+                "tags": [
+                    "Aktuator"
+                ],
+                "summary": "Set Status Relay",
+                "description": "Mengubah status relay perangkat (ON=1/OFF=0). Digunakan oleh dashboard untuk mengontrol relay yang terhubung ke pompa air. Bisa diakses oleh perangkat (Bearer token) atau user/vendor (session).",
+                "security": [
+                    {
+                        "BearerToken": []
+                    },
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "relay_1"
+                                ],
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string",
+                                        "example": "DEV-ATIN-001",
+                                        "description": "Wajib jika menggunakan session (user/vendor)"
+                                    },
+                                    "relay_1": {
+                                        "type": "integer",
+                                        "enum": [
+                                            0,
+                                            1
+                                        ],
+                                        "example": 1,
+                                        "description": "Status relay: 1=ON, 0=OFF"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Status relay berhasil disimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "berhasil": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "pesan": {
+                                            "type": "string",
+                                            "example": "Status relay berhasil disimpan."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kode_perangkat": {
+                                                    "type": "string",
+                                                    "example": "DEV-ATIN-001"
+                                                },
+                                                "relay_1": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Tidak terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/actuators/pump/state": {
+            "post": {
+                "tags": [
+                    "Aktuator"
+                ],
+                "summary": "Set Status Pompa Air",
+                "description": "Mengubah status pompa air (ON=1/OFF=0). Pompa dikontrol otomatis oleh dashboard berdasarkan logika: ON saat kelembaban tanah <40% stabil selama 15 detik + pH aman (6.0-7.5), OFF saat kelembaban >=70% (hysteresis) atau pH tidak aman. ESP32 firmware memiliki safety timeout 30 detik — jika tidak bisa kontak server, pompa otomatis dimatikan.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    },
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "pump_state"
+                                ],
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string",
+                                        "example": "DEV-ATIN-001",
+                                        "description": "Wajib jika menggunakan session (user/vendor)"
+                                    },
+                                    "pump_state": {
+                                        "type": "integer",
+                                        "enum": [
+                                            0,
+                                            1
+                                        ],
+                                        "example": 1,
+                                        "description": "Status pompa: 1=ON, 0=OFF"
+                                    },
+                                    "durasi_detik": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 3600,
+                                        "default": 0,
+                                        "example": 0,
+                                        "description": "Durasi pompa aktif (0 = tidak ada auto-off, dikontrol manual)"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Status pompa berhasil disimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "berhasil": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "pesan": {
+                                            "type": "string",
+                                            "example": "Status pompa berhasil disimpan."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kode_perangkat": {
+                                                    "type": "string",
+                                                    "example": "DEV-ATIN-001"
+                                                },
+                                                "pump_state": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "durasi_detik": {
+                                                    "type": "integer",
+                                                    "example": 0
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Tidak terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sensors/readings": {
+            "post": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Kirim Data Sensor (Batch)",
+                "description": "Mengirim satu atau lebih pembacaan sensor dari perangkat. Status nilai (normal/warning/kritis) dihitung otomatis berdasarkan threshold jika tidak dikirim.",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string"
+                                    },
+                                    "sensors": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kode_sensor": {
+                                                    "type": "string",
+                                                    "example": "YL69"
+                                                },
+                                                "nilai_olah": {
+                                                    "type": "number",
+                                                    "example": 65.5
+                                                },
+                                                "nilai_raw": {
+                                                    "type": "number"
+                                                },
+                                                "satuan": {
+                                                    "type": "string"
+                                                },
+                                                "status_nilai": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "normal",
+                                                        "warning",
+                                                        "kritis"
+                                                    ]
+                                                },
+                                                "waktu_baca_perangkat": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "sumber_data": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "api_perangkat",
+                                                        "input_manual",
+                                                        "simulasi"
+                                                    ],
+                                                    "default": "api_perangkat"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "maxLength": 200
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Data tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "get": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Riwayat Data Sensor",
+                "description": "Mengambil riwayat pembacaan sensor dengan pagination dan filter (perangkat, jenis sensor, rentang waktu).",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "kode_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kode_sensor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "waktu_awal",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Y-m-d H:i:s"
+                    },
+                    {
+                        "name": "waktu_akhir",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Data sensor",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/sensors/latest": {
+            "get": {
+                "tags": [
+                    "Sensor"
+                ],
+                "summary": "Data Sensor Terbaru",
+                "description": "Mengambil pembacaan terakhir setiap jenis sensor per perangkat. Berguna untuk menampilkan nilai real-time di dashboard.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Data terbaru",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/growth": {
+            "post": {
+                "tags": [
+                    "Pertumbuhan"
+                ],
+                "summary": "Tambah Log Pertumbuhan",
+                "description": "Mencatat data pengamatan pertumbuhan tanaman: tinggi, jumlah daun, warna, fase, dan catatan.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tanggal": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-05-03"
+                                    },
+                                    "hari": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10000
+                                    },
+                                    "tinggi": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000,
+                                        "description": "Tinggi tanaman (cm)"
+                                    },
+                                    "daun": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Jumlah daun"
+                                    },
+                                    "warna": {
+                                        "type": "string",
+                                        "enum": [
+                                            "hijau-segar",
+                                            "hijau-tua",
+                                            "hijau-muda",
+                                            "kuning",
+                                            "kecoklatan"
+                                        ]
+                                    },
+                                    "fase": {
+                                        "type": "string",
+                                        "enum": [
+                                            "vegetatif-awal",
+                                            "vegetatif-aktif",
+                                            "generatif",
+                                            "dorman"
+                                        ]
+                                    },
+                                    "catatan": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "id_perangkat": {
+                                        "type": "integer"
+                                    },
+                                    "id_user": {
+                                        "type": "integer",
+                                        "description": "Hanya vendor bisa set user lain"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Data tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "get": {
+                "tags": [
+                    "Pertumbuhan"
+                ],
+                "summary": "Riwayat Pertumbuhan",
+                "description": "Mengambil log pertumbuhan tanaman dengan pagination dan filter tanggal.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "id_user",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "id_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "dari",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "sampai",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Data pertumbuhan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/dashboard/summary": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ringkasan Dashboard",
+                "description": "Data ringkasan untuk dashboard utama: info perangkat, telemetry, pembacaan sensor terakhir, dan status aktuator.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kode_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Ringkasan dashboard",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/calibrations/ph/start": {
+            "post": {
+                "tags": [
+                    "Kalibrasi pH"
+                ],
+                "summary": "Mulai Sesi Kalibrasi",
+                "description": "Memulai sesi kalibrasi pH dua titik. Membuat ID sesi unik yang digunakan untuk langkah buffer-4, buffer-7, dan finish.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kode_perangkat": {
+                                        "type": "string"
+                                    },
+                                    "id_sensor_terpasang": {
+                                        "type": "integer"
+                                    },
+                                    "metode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "dua_titik"
+                                        ],
+                                        "default": "dua_titik"
+                                    },
+                                    "catatan": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Sesi dimulai",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/calibrations/ph/buffer-4": {
+            "post": {
+                "tags": [
+                    "Kalibrasi pH"
+                ],
+                "summary": "Catat Buffer pH 4.0",
+                "description": "Mencatat pembacaan sensor pada larutan buffer pH 4.0. Menghitung error absolut dan persentase. Lulus jika error ≤5%.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id_sesi": {
+                                        "type": "string"
+                                    },
+                                    "nilai_terbaca": {
+                                        "type": "number",
+                                        "description": "Nilai pH yang terbaca sensor"
+                                    },
+                                    "nilai_rujukan": {
+                                        "type": "number",
+                                        "default": 4
+                                    },
+                                    "waktu_uji": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "catatan": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Buffer 4 tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/calibrations/ph/buffer-7": {
+            "post": {
+                "tags": [
+                    "Kalibrasi pH"
+                ],
+                "summary": "Catat Buffer pH 7.0",
+                "description": "Mencatat pembacaan sensor pada larutan buffer pH 7.0. Sama seperti buffer-4, menghitung error dan status lulus.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id_sesi": {
+                                        "type": "string"
+                                    },
+                                    "nilai_terbaca": {
+                                        "type": "number"
+                                    },
+                                    "nilai_rujukan": {
+                                        "type": "number",
+                                        "default": 7
+                                    },
+                                    "waktu_uji": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "catatan": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Buffer 7 tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/calibrations/ph/finish": {
+            "post": {
+                "tags": [
+                    "Kalibrasi pH"
+                ],
+                "summary": "Selesaikan Kalibrasi",
+                "description": "Menyelesaikan sesi kalibrasi. Menghitung kalibrasi_offset dan kalibrasi_skala dari dua titik buffer, lalu mengupdate sensor_terpasang.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id_sesi": {
+                                        "type": "string"
+                                    },
+                                    "status_lulus": {
+                                        "type": "boolean",
+                                        "description": "Override status lulus (opsional)"
+                                    },
+                                    "catatan": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": [
+                    {
+                        "description": "Kalibrasi selesai",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "/calibrations/ph/history": {
+            "get": {
+                "tags": [
+                    "Kalibrasi pH"
+                ],
+                "summary": "Riwayat Kalibrasi pH",
+                "description": "Mengambil riwayat uji kalibrasi sensor pH dengan pagination dan filter.",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    },
+                    {
+                        "name": "kode_perangkat",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id_sensor_terpasang",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "dari",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Y-m-d H:i:s"
+                    },
+                    {
+                        "name": "sampai",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": [
+                    {
+                        "description": "Riwayat kalibrasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuccessResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}
