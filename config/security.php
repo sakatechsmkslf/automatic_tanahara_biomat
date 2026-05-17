@@ -115,13 +115,13 @@ function require_login(?string $role = null): void
 {
     if (!is_logged_in()) {
         set_flash('error', 'Silakan login terlebih dahulu.');
-        redirect('/tanahara/login.php');
+        redirect('/login.php');
     }
 
     if ($role !== null) {
         $user = current_user();
         if (!isset($user['role']) || $user['role'] !== $role) {
-            redirect($user['role'] === 'vendor' ? '/tanahara/vendor/dashboard_vendor.php' : '/tanahara/dashboard.php');
+            redirect($user['role'] === 'vendor' ? '/vendor/dashboard_vendor.php' : '/dashboard.php');
         }
     }
 }

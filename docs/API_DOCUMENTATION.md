@@ -20,9 +20,10 @@
 10. [Endpoint: Pertumbuhan Tanaman](#10-endpoint-pertumbuhan-tanaman)
 11. [Endpoint: Dashboard](#11-endpoint-dashboard)
 12. [Endpoint: Kalibrasi pH](#12-endpoint-kalibrasi-ph)
-13. [Mapping Komponen Fisik](#13-mapping-komponen-fisik)
-14. [Validasi & Enum](#14-validasi--enum)
-15. [Panduan Testing](#15-panduan-testing)
+13. [Endpoint: Uji Efektivitas](#13-endpoint-uji-efektivitas)
+14. [Mapping Komponen Fisik](#14-mapping-komponen-fisik)
+15. [Validasi & Enum](#15-validasi--enum)
+16. [Panduan Testing](#16-panduan-testing)
 
 ---
 
@@ -733,7 +734,102 @@ kalibrasi_offset = 4 - (kalibrasi_skala × terbaca_buffer4)
 
 ---
 
-## 13. Mapping Komponen Fisik
+## 13. Endpoint: Uji Efektivitas
+
+Membandingkan nilai sensor IoT (YL-69 untuk kelembaban tanah, PH-4502C untuk pH) dengan alat ukur standar (Soil Tester). Error dihitung dengan rumus `|(standar - iot) / standar| × 100%`. Status `success` jika error < 5%, `fail` jika ≥ 5%.
+
+---
+
+### `GET /vendor/effectiveness-tests` — Daftar Uji Efektivitas
+
+**Auth:** Session Vendor
+
+**Query Parameters:**
+
+| Parameter | Tipe | Deskripsi |
+|-----------|------|-----------|
+| `page` | int | Default: 1 |
+| `limit` | int | Default: 50, maks: 200 |
+| `id_perangkat` | int | Filter ID perangkat |
+| `kode_perangkat` | string | Filter kode perangkat |
+
+**Response:** `200`
+```json
+{
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "id_perangkat": 1,
+        "kode_perangkat": "DEV-ANDI-001",
+        "nama_perangkat": "Biomat Bed Andi A",
+        "tanggal_uji": "2026-05-14",
+        "soil_moisture_standar": 65.00,
+        "soil_moisture_iot": 62.50,
+        "soil_moisture_error": 3.85,
+        "soil_moisture_status": "success",
+        "ph_standar": 6.80,
+        "ph_iot": 7.10,
+        "ph_error": 4.41,
+        "ph_status": "success",
+        "dibuat_pada": "2026-05-14 10:00:00"
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "limit": 50,
+      "total": 1,
+      "total_page": 1
+    }
+  }
+}
+```
+
+---
+
+### `POST /vendor/effectiveness-tests` — Tambah Uji Efektivitas
+
+Menyimpan hasil uji efektivitas. Error % dan status dihitung otomatis oleh server. Minimal salah satu nilai standar (moisture atau pH) harus diisi.
+
+**Auth:** Session Vendor + CSRF
+
+**Request Body:**
+```json
+{
+  "id_perangkat": 1,
+  "tanggal_uji": "2026-05-14",
+  "soil_moisture_standar": 65.00,
+  "soil_moisture_iot": 62.50,
+  "ph_standar": 6.80,
+  "ph_iot": 7.10
+}
+```
+
+**Response:** `201`
+```json
+{
+  "data": {
+    "id": 1,
+    "id_perangkat": 1,
+    "tanggal_uji": "2026-05-14",
+    "soil_moisture_error": 3.85,
+    "soil_moisture_status": "success",
+    "ph_error": 4.41,
+    "ph_status": "success"
+  }
+}
+```
+
+---
+
+### `DELETE /vendor/effectiveness-tests/{id}` — Hapus Uji Efektivitas
+
+**Auth:** Session Vendor + CSRF  
+**Response:** `200`
+
+---
+
+## 14. Mapping Komponen Fisik
 
 | Komponen Hardware | Jalur API | Kode Sensor / Catatan |
 |-------------------|-----------|----------------------|
@@ -748,7 +844,7 @@ kalibrasi_offset = 4 - (kalibrasi_skala × terbaca_buffer4)
 
 ---
 
-## 14. Validasi & Enum
+## 15. Validasi & Enum
 
 ### Format Kode Perangkat
 
@@ -778,7 +874,7 @@ Regex:  /^(DEV|STG|PRD)-[A-Z0-9]{3,12}-[0-9]{3}$/
 
 ---
 
-## 15. Panduan Testing
+## 16. Panduan Testing
 
 ### Prasyarat
 

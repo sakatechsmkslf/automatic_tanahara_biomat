@@ -8,7 +8,7 @@ send_security_headers();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?? null)) {
     http_response_code(405);
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 $_SESSION = [];
@@ -20,4 +20,4 @@ if (ini_get('session.use_cookies')) {
 
 session_destroy();
 
-redirect('/tanahara/login.php');
+redirect('/login.php');

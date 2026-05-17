@@ -22,7 +22,7 @@ let pumpOnTimestamp = null;         // Timestamp saat pompa dinyalakan
 const MOISTURE_STABIL_COUNT = 3;    // 3x polling berturut-turun < 40%
 const MOISTURE_HYSTERESIS = 70;     // Pompa OFF saat >= 70% (bukan 40%)
 const MOISTURE_HISTORY_MAX = 3;     // Rata-rata 3 bacaan terakhir
-const API = '/tanahara/api/v1';
+const API = '/api/v1';
 const auth = () => window.TANAHARA_AUTH || {};
 
 // ─── API Fetch ──────────────────────────────────────────────
@@ -606,12 +606,12 @@ function logout() {
   if (!confirm('Yakin ingin keluar?')) return;
   const formData = new URLSearchParams();
   formData.set("csrf_token", auth().csrf || '');
-  fetch("/tanahara/auth/logout.php", {
+  fetch("/auth/logout.php", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: formData.toString(),
   }).finally(() => {
-    window.location.href = "/tanahara/login.php";
+    window.location.href = "/login.php";
   });
 }
 window.logout = logout;

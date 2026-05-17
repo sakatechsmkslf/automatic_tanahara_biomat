@@ -177,10 +177,26 @@ function renderDeviceSelect(selectElement, devices, includeAll = false) {
     }
 
     devices.forEach((item) => {
-        options.push(`<option value="${item.kode_perangkat}">${item.kode_perangkat} - ${item.nama_perangkat}</option>`);
+        options.push(`<option value="${item.kode_perangkat}" data-id="${item.id_perangkat}">${item.kode_perangkat} - ${item.nama_perangkat}</option>`);
     });
 
     selectElement.innerHTML = options.join("");
+}
+
+function getSelectedEffectivenessDevice() {
+    const select = document.getElementById("efektivitas-device-select");
+    if (!select || select.selectedIndex < 0) {
+        return { idPerangkat: 0, kodePerangkat: "" };
+    }
+
+    const option = select.options[select.selectedIndex];
+    const kodePerangkat = String(select.value || "").trim();
+    const idPerangkat = Number(option?.dataset?.id || 0);
+
+    return {
+        idPerangkat: Number.isFinite(idPerangkat) ? idPerangkat : 0,
+        kodePerangkat,
+    };
 }
 
 function renderDeviceStatusBadge(status) {
@@ -307,9 +323,11 @@ async function loadOverviewAndDevices() {
     const controlSelect = getById("control-device-select");
     const calSelect = getById("cal-device-select");
     const reportSelect = getById("report-device-select");
+    const efektivitasSelect = getById("efektivitas-device-select");
     renderDeviceSelect(controlSelect, devices.items || []);
     renderDeviceSelect(calSelect, devices.items || []);
     renderDeviceSelect(reportSelect, devices.items || [], true);
+    renderDeviceSelect(efektivitasSelect, devices.items || []);
 
     if (controlSelect && controlSelect.value === "" && controlSelect.options.length > 0) {
         controlSelect.selectedIndex = 0;
@@ -1635,6 +1653,18 @@ function bindEvents() {
         finishCalibrationSession().catch((error) => showAlert(error.message, "danger"));
     });
 
+    document.getElementById("efektivitas-form")?.addEventListener("submit", (event) => {
+        saveEffectivenessTest(event).catch((error) => showAlert(error.message, "danger"));
+    });
+
+    document.getElementById("efektivitas-refresh-btn")?.addEventListener("click", () => {
+        loadEffectivenessTests().catch((error) => showAlert(error.message, "danger"));
+    });
+
+    document.getElementById("efektivitas-device-select")?.addEventListener("change", () => {
+        loadEffectivenessTests().catch((error) => showAlert(error.message, "danger"));
+    });
+
     document.getElementById("load-report-btn")?.addEventListener("click", () => {
         loadReportSummary().catch((error) => showAlert(error.message, "danger"));
     });
@@ -1682,6 +1712,114 @@ async function loadCalibrationHistory() {
     renderCalibrationHistoryAsDataTable(result.items || []);
 }
 
+async function loadEffectivenessTests() {
+    const device = getSelectedEffectivenessDevice();
+    const query = new URLSearchParams({ limit: "100", page: "1" });
+
+    if (device.idPerangkat > 0) {
+        query.set("id_perangkat", String(device.idPerangkat));
+    }
+
+    if (device.kodePerangkat) {
+        query.set("kode_perangkat", device.kodePerangkat);
+    }
+
+    const result = await apiFetch(`/vendor/effectiveness-tests?${query.toString()}`);
+    const items = result.items || [];
+    const body = document.getElementById("efektivitas-body");
+    if (!body) return;
+
+    if (items.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data uji efektivitas.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = items.map((t) => {
+        const msError = Number(t.soil_moisture_error).toFixed(2);
+
+        return `
+            <tr>
+                <td>${t.tanggal_uji}</td>
+                <td><span class="font-mono small">${t.kode_perangkat}</span></td>
+                <td>${Number(t.soil_moisture_standar).toFixed(2)}%</td>
+                <td>${Number(t.soil_moisture_iot).toFixed(2)}%</td>
+                <td class="font-mono">${msError}%</td>
+                <td>${t.soil_moisture_status === 'success' ? '<span class="badge bg-success-tb">Berhasil</span>' : '<span class="badge text-bg-danger">Gagal</span>'}</td>
+                <td>
+                    <button class="btn btn-outline-danger btn-sm btn-efektivitas-delete" data-id="${t.id}" title="Hapus">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+
+    bindEfektivitasDeleteHandlers();
+}
+
+function bindEfektivitasDeleteHandlers() {
+    const body = document.getElementById("efektivitas-body");
+    if (!body || body.dataset.efektivitasBound === "1") return;
+    body.dataset.efektivitasBound = "1";
+
+    body.addEventListener("click", async (event) => {
+        const btn = event.target.closest(".btn-efektivitas-delete");
+        if (!btn) return;
+
+        const id = parseInt(btn.getAttribute("data-id") || "0", 10);
+        if (!id) return;
+        if (!window.confirm("Hapus data uji efektivitas ini?")) return;
+
+        try {
+            await apiFetch(`/vendor/effectiveness-tests/${id}`, { method: "DELETE", body: {} });
+            showAlert("Data uji efektivitas berhasil dihapus.", "success");
+            await loadEffectivenessTests();
+        } catch (error) {
+            showAlert(error.message, "danger");
+        }
+    });
+}
+
+async function saveEffectivenessTest(event) {
+    event.preventDefault();
+
+    const device = getSelectedEffectivenessDevice();
+    const tanggalUji = document.getElementById("efektivitas-tanggal")?.value || "";
+    const msStandar = document.getElementById("efektivitas-ms-standar")?.value || "";
+    const msIot = document.getElementById("efektivitas-ms-iot")?.value || "";
+
+    if ((!device.idPerangkat && !device.kodePerangkat) || !tanggalUji) {
+        showAlert("Pilih perangkat dan tanggal uji.", "warning");
+        return;
+    }
+
+    if (!msStandar) {
+        showAlert("Isi nilai standar moisture.", "warning");
+        return;
+    }
+
+    const btn = document.getElementById("efektivitas-simpan-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
+
+    try {
+        const body = { tanggal_uji: tanggalUji };
+        if (device.idPerangkat > 0) { body.id_perangkat = device.idPerangkat; }
+        if (device.kodePerangkat) { body.kode_perangkat = device.kodePerangkat; }
+        if (msStandar) { body.soil_moisture_standar = parseFloat(msStandar); body.soil_moisture_iot = parseFloat(msIot || 0); }
+
+        await apiFetch("/vendor/effectiveness-tests", { method: "POST", body });
+        showAlert("Data uji efektivitas berhasil disimpan.", "success");
+
+        document.getElementById("efektivitas-form").reset();
+        document.getElementById("efektivitas-tanggal").value = new Date().toISOString().slice(0, 10);
+        await loadEffectivenessTests();
+    } catch (error) {
+        showAlert(error.message, "danger");
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Simpan Hasil Uji"; }
+    }
+}
+
 async function initializeDashboard() {
     if (!checkVendorSession()) return;
     attachSidebarToggle();
@@ -1702,6 +1840,11 @@ async function initializeDashboard() {
     // Fix: trigger sensor pH select load on init
     await loadPhSensorsForSelectedDevice().catch(() => {});
     await loadCalibrationHistory();
+    const tanggalInput = document.getElementById("efektivitas-tanggal");
+    if (tanggalInput && !tanggalInput.value) {
+        tanggalInput.value = new Date().toISOString().slice(0, 10);
+    }
+    await loadEffectivenessTests();
     await loadReportSummary();
 
     window.setTimeout(adjustVendorTableLayouts, 100);
@@ -1716,4 +1859,4 @@ window.addEventListener("load", () => {
 window.addEventListener("resize", () => {
     window.clearTimeout(window.__vendorTableResizeTimer);
     window.__vendorTableResizeTimer = window.setTimeout(adjustVendorTableLayouts, 120);
-});
+});

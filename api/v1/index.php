@@ -450,6 +450,9 @@ try {
                 'GET /vendor/system/devices',
                 'PATCH /vendor/system/devices/{kode_perangkat}/status',
                 'GET /vendor/reports/summary',
+                'GET /vendor/effectiveness-tests',
+                'POST /vendor/effectiveness-tests',
+                'DELETE /vendor/effectiveness-tests/{id}',
                 'GET /devices/protected',
                 'POST /devices/telemetry',
                 'GET /devices/{kode_perangkat}/status',
@@ -2393,6 +2396,184 @@ try {
             'items' => array_values($bySensor),
             'count' => count($bySensor),
         ], 'Data sensor terbaru berhasil diambil.');
+    }
+
+    if ($path === '/vendor/effectiveness-tests' && api_method_is('GET')) {
+        api_require_vendor_session();
+
+        $limit = (int) ($_GET['limit'] ?? 50);
+        $page = (int) ($_GET['page'] ?? 1);
+
+        if ($limit <= 0 || $limit > 200) {
+            api_error('limit harus di antara 1 sampai 200.', 422, 'VALIDATION_ERROR');
+        }
+
+        if ($page <= 0) {
+            api_error('page minimal 1.', 422, 'VALIDATION_ERROR');
+        }
+
+        $where = ['1=1'];
+        $params = [];
+
+        $idPerangkat = isset($_GET['id_perangkat']) ? (int) $_GET['id_perangkat'] : 0;
+        if ($idPerangkat > 0) {
+            $where[] = 'ue.id_perangkat = :id_perangkat';
+            $params[':id_perangkat'] = [$idPerangkat, PDO::PARAM_INT];
+        }
+
+        $kodePerangkat = strtoupper(trim((string) ($_GET['kode_perangkat'] ?? '')));
+        if ($kodePerangkat !== '') {
+            $where[] = 'p.kode_perangkat = :kode_perangkat';
+            $params[':kode_perangkat'] = [$kodePerangkat, PDO::PARAM_STR];
+        }
+
+        $whereSql = 'WHERE ' . implode(' AND ', $where);
+        $offset = ($page - 1) * $limit;
+
+        $stmtCount = db()->prepare(
+            'SELECT COUNT(*)
+             FROM uji_efektivitas ue
+             INNER JOIN perangkat_iot p ON p.id_perangkat = ue.id_perangkat
+             ' . $whereSql
+        );
+        foreach ($params as $key => [$value, $type]) {
+            $stmtCount->bindValue($key, $value, $type);
+        }
+        $stmtCount->execute();
+        $total = (int) $stmtCount->fetchColumn();
+
+        $stmtData = db()->prepare(
+            'SELECT ue.*, p.kode_perangkat, p.nama_perangkat
+             FROM uji_efektivitas ue
+             INNER JOIN perangkat_iot p ON p.id_perangkat = ue.id_perangkat
+             ' . $whereSql . '
+             ORDER BY ue.tanggal_uji DESC, ue.id DESC
+             LIMIT :limit OFFSET :offset'
+        );
+        foreach ($params as $key => [$value, $type]) {
+            $stmtData->bindValue($key, $value, $type);
+        }
+        $stmtData->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmtData->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmtData->execute();
+
+        $items = [];
+        foreach ($stmtData->fetchAll() as $row) {
+            $items[] = [
+                'id' => (int) $row['id'],
+                'id_perangkat' => (int) $row['id_perangkat'],
+                'kode_perangkat' => (string) $row['kode_perangkat'],
+                'nama_perangkat' => (string) $row['nama_perangkat'],
+                'tanggal_uji' => (string) $row['tanggal_uji'],
+                'soil_moisture_standar' => (float) $row['soil_moisture_standar'],
+                'soil_moisture_iot' => (float) $row['soil_moisture_iot'],
+                'soil_moisture_error' => (float) $row['soil_moisture_error'],
+                'soil_moisture_status' => (string) $row['soil_moisture_status'],
+                'dibuat_pada' => (string) $row['dibuat_pada'],
+            ];
+        }
+
+        api_success([
+            'items' => $items,
+            'meta' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'total_page' => (int) ceil($total / max(1, $limit)),
+            ],
+        ], 'Data uji efektivitas berhasil diambil.');
+    }
+
+    if ($path === '/vendor/effectiveness-tests' && api_method_is('POST')) {
+        $vendor = api_require_vendor_session();
+        $body = api_get_json_body();
+        api_verify_csrf_from_request($body);
+
+        $idPerangkat = (int) ($body['id_perangkat'] ?? 0);
+        $kodePerangkat = trim((string) ($body['kode_perangkat'] ?? ''));
+        $tanggalUji = trim((string) ($body['tanggal_uji'] ?? date('Y-m-d')));
+        $moistureStandar = $body['soil_moisture_standar'] ?? null;
+        $moistureIot = $body['soil_moisture_iot'] ?? null;
+
+        if ($idPerangkat <= 0 && $kodePerangkat === '') {
+            api_error('id_perangkat atau kode_perangkat wajib diisi.', 422, 'VALIDATION_ERROR');
+        }
+
+        if (!api_is_valid_date_ymd($tanggalUji)) {
+            api_error('tanggal_uji harus format Y-m-d.', 422, 'VALIDATION_ERROR');
+        }
+
+        $deviceRow = null;
+        if ($idPerangkat > 0) {
+            $stmtDevice = db()->prepare('SELECT id_perangkat, kode_perangkat FROM perangkat_iot WHERE id_perangkat = :id_perangkat LIMIT 1');
+            $stmtDevice->bindValue(':id_perangkat', $idPerangkat, PDO::PARAM_INT);
+            $stmtDevice->execute();
+            $deviceRow = $stmtDevice->fetch();
+        }
+
+        if (!$deviceRow && $kodePerangkat !== '') {
+            $deviceRow = api_get_device_by_code($kodePerangkat);
+        }
+
+        if (!$deviceRow) {
+            api_error('Perangkat tidak ditemukan.', 404, 'NOT_FOUND');
+        }
+        $idPerangkat = (int) $deviceRow['id_perangkat'];
+
+        // Calculate moisture error: abs((standard - iot) / standard) * 100
+        $moistureError = 0.0;
+        $moistureStatus = 'success';
+        if ($moistureStandar !== null && is_numeric($moistureStandar) && $moistureIot !== null && is_numeric($moistureIot)) {
+            $ms = (float) $moistureStandar;
+            $mi = (float) $moistureIot;
+            if ($ms != 0) {
+                $moistureError = abs(($ms - $mi) / $ms) * 100;
+            }
+            $moistureStatus = $moistureError < 5 ? 'success' : 'fail';
+        }
+
+        $stmtInsert = db()->prepare(
+            'INSERT INTO uji_efektivitas
+             (id_perangkat, tanggal_uji, soil_moisture_standar, soil_moisture_iot, soil_moisture_error, soil_moisture_status)
+             VALUES (:id_perangkat, :tanggal_uji, :ms_standar, :ms_iot, :ms_error, :ms_status)'
+        );
+        $stmtInsert->bindValue(':id_perangkat', $idPerangkat, PDO::PARAM_INT);
+        $stmtInsert->bindValue(':tanggal_uji', $tanggalUji, PDO::PARAM_STR);
+        $stmtInsert->bindValue(':ms_standar', $moistureStandar !== null && is_numeric($moistureStandar) ? (float) $moistureStandar : 0.0);
+        $stmtInsert->bindValue(':ms_iot', $moistureIot !== null && is_numeric($moistureIot) ? (float) $moistureIot : 0.0);
+        $stmtInsert->bindValue(':ms_error', round($moistureError, 2));
+        $stmtInsert->bindValue(':ms_status', $moistureStatus, PDO::PARAM_STR);
+        $stmtInsert->execute();
+
+        $id = (int) db()->lastInsertId();
+
+        api_success([
+            'id' => $id,
+            'id_perangkat' => $idPerangkat,
+            'tanggal_uji' => $tanggalUji,
+            'soil_moisture_error' => round($moistureError, 2),
+            'soil_moisture_status' => $moistureStatus,
+        ], 'Data uji efektivitas berhasil disimpan.', 201);
+    }
+
+    if (preg_match('#^/vendor/effectiveness-tests/(\d+)$#', $path, $matches) && api_method_is('DELETE')) {
+        api_require_vendor_session();
+        api_verify_csrf_from_request();
+
+        $id = (int) ($matches[1] ?? 0);
+        if ($id <= 0) {
+            api_error('ID tidak valid.', 422, 'VALIDATION_ERROR');
+        }
+
+        $stmtDelete = db()->prepare('DELETE FROM uji_efektivitas WHERE id = :id LIMIT 1');
+        $stmtDelete->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmtDelete->execute();
+
+        if ($stmtDelete->rowCount() <= 0) {
+            api_error('Data uji efektivitas tidak ditemukan.', 404, 'NOT_FOUND');
+        }
+
+        api_success(['id' => $id], 'Data uji efektivitas berhasil dihapus.');
     }
 
     if ($path === '/calibrations/ph/start' && api_method_is('POST')) {

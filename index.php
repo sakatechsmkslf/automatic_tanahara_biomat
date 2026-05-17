@@ -7,7 +7,7 @@ send_security_headers();
 
 if (is_logged_in()) {
     $user = current_user();
-    redirect(($user['role'] ?? 'user') === 'vendor' ? '/tanahara/vendor/dashboard_vendor.php' : '/tanahara/dashboard.php');
+    redirect(($user['role'] ?? 'user') === 'vendor' ? '/vendor/dashboard_vendor.php' : '/dashboard.php');
 }
 
-redirect('/tanahara/login.php');
+redirect('/login.php');

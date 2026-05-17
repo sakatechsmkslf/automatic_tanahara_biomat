@@ -8,19 +8,19 @@ start_secure_session();
 send_security_headers();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 if (!verify_csrf($_POST['csrf_token'] ?? null)) {
     http_response_code(419);
     set_flash('error', 'Token keamanan tidak valid. Silakan coba lagi.');
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 if (!login_attempt_allowed()) {
     $sisaDetik = max(1, (int) (($_SESSION['login_locked_until'] ?? time()) - time()));
     set_flash('error', 'Terlalu banyak percobaan login. Coba lagi dalam ' . $sisaDetik . ' detik.');
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 $username = trim((string) ($_POST['username'] ?? ''));
@@ -32,13 +32,13 @@ $_SESSION['old_username'] = $username;
 if ($username === '' || $kataSandi === '') {
     increase_login_attempt();
     set_flash('error', 'Username dan password wajib diisi.');
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 if (mb_strlen($username) > 50 || mb_strlen($kataSandi) > 255) {
     increase_login_attempt();
     set_flash('error', 'Input login tidak valid.');
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 $sqlLogin = "
@@ -69,7 +69,7 @@ if ($pengguna && $pengguna['status_akun'] === 'aktif') {
 if (!$kredensialValid) {
     increase_login_attempt();
     set_flash('error', 'Username atau password salah.');
-    redirect('/tanahara/login.php');
+    redirect('/login.php');
 }
 
 session_regenerate_id(true);
@@ -92,7 +92,7 @@ if ($ingatSaya) {
 }
 
 $targetArah = $_SESSION['auth_user']['role'] === 'vendor'
-    ? '/tanahara/vendor/dashboard_vendor.php'
-    : '/tanahara/dashboard.php';
+    ? '/vendor/dashboard_vendor.php'
+    : '/dashboard.php';
 
 redirect($targetArah);
